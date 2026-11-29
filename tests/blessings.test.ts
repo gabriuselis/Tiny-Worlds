@@ -4,6 +4,7 @@ import { initialState } from '../src/core/state';
 import { spendableWood, buyBlessing, blessingWoodValueMultiplier, blessingCarrierSpeedMultiplier, getBlessingsStatus } from '../src/core/blessings';
 import { sellWood } from '../src/core/progressionCommands';
 import { serialize, deserialize } from '../src/core/save';
+import { blessingWoodCost } from '../src/core/config/blessings';
 
 describe('blessings', () => {
   function freshState() {
@@ -23,7 +24,7 @@ describe('blessings', () => {
 
   it('cannot buy without enough spendable wood', () => {
     const s = freshState();
-    s.wood = new Decimal(20000); // Less than 25000 cost
+    s.wood = new Decimal(500); // Less than 1000 cost
     expect(buyBlessing(s, 'woodValue')).toBe(false);
     expect(s.blessings).not.toContain('woodValue');
     expect(s.woodSpent.toNumber()).toBe(0);
@@ -40,11 +41,11 @@ describe('blessings', () => {
     const s = freshState();
     s.wood = new Decimal(100000);
     const woodBefore = s.wood.toNumber();
-    expect(buyBlessing(s, 'woodValue')).toBe(true); // 25000
-    expect(s.woodSpent.toNumber()).toBe(25000);
-    expect(s.wood.toNumber()).toBe(woodBefore); // cumulative unchanged
-    expect(buyBlessing(s, 'planters')).toBe(true); // 27000
-    expect(s.woodSpent.toNumber()).toBe(52000);
+    expect(buyBlessing(s, 'woodValue')).toBe(true); // 1000
+    expect(s.woodSpent.toNumber()).toBe(blessingWoodCost('woodValue').toNumber());
+    expect(s.wood.toNumber()).toBe(woodBefore);
+    expect(buyBlessing(s, 'planters')).toBe(true); // 1100
+    expect(s.woodSpent.toNumber()).toBe(blessingWoodCost('woodValue').plus(blessingWoodCost('planters')).toNumber());
     expect(s.wood.toNumber()).toBe(woodBefore);
   });
 
@@ -120,7 +121,7 @@ describe('blessings', () => {
 
   it('getBlessingsStatus reports correct affordability', () => {
     const s = freshState();
-    s.wood = new Decimal(26000);
+    s.wood = new Decimal(1050);
     const status = getBlessingsStatus(s);
     const woodValue = status.find((b) => b.config?.id === 'woodValue');
     expect(woodValue).toBeDefined();
@@ -129,7 +130,7 @@ describe('blessings', () => {
     
     const planters = status.find((b) => b.config?.id === 'planters');
     expect(planters).toBeDefined();
-    expect(planters!.affordable).toBe(false); // 27000 > 26000
+    expect(planters!.affordable).toBe(false); // 1100 > 1050
     
     buyBlessing(s, 'woodValue');
     const status2 = getBlessingsStatus(s);
@@ -179,16 +180,16 @@ describe('blessings', () => {
     s.wood = new Decimal(0);
     expect(hasAffordableBlessing(s)).toBe(false);
     
-    // Enough for first blessing (25000) - affordable
-    s.wood = new Decimal(25000);
+    // Enough for first blessing (1000) - affordable
+    s.wood = new Decimal(1000);
     expect(hasAffordableBlessing(s)).toBe(true);
     
     // Buy it - no longer affordable
     buyBlessing(s, 'woodValue');
     expect(hasAffordableBlessing(s)).toBe(false);
     
-    // Add more wood - affordable again (next blessing is 27000)
-    s.wood = new Decimal(52000); // 25000 spent + 27000 needed
+    // Add more wood - affordable again (next blessing is 1100)
+    s.wood = new Decimal(2100); // 1000 spent + 1100 needed
     expect(hasAffordableBlessing(s)).toBe(true);
     
     // Buy all blessings - should be false

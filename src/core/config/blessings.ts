@@ -12,12 +12,12 @@ export interface BlessingConfig {
 }
 
 const BASE_BLESSINGS: { id: string; title: string; description: string; woodCost: number; effect: BlessingConfig['effect'] }[] = [
-  { id: 'woodValue', title: '2x Wood Value', description: 'Doubles credits per log', woodCost: 25000, effect: 'woodValue' },
-  { id: 'planters', title: '+25 Planters', description: 'Adds 25 Planter workers', woodCost: 27000, effect: 'planters' },
-  { id: 'lumberjacks', title: '+25 Lumberjacks', description: 'Adds 25 Lumberjack workers', woodCost: 29000, effect: 'lumberjacks' },
-  { id: 'carrierSpeed', title: '2x Carrier Speed', description: 'Doubles carrier movement and pickup speed', woodCost: 30000, effect: 'carrierSpeed' },
-  { id: 'carriers', title: '+25 Carriers', description: 'Adds 25 Carrier workers', woodCost: 31000, effect: 'carriers' },
-  { id: 'woodValue2', title: '2x Wood Value', description: 'Doubles credits per log again', woodCost: 52000, effect: 'woodValue2' },
+  { id: 'woodValue', title: '2x Wood Value', description: 'Doubles credits per log', woodCost: 1000, effect: 'woodValue' },
+  { id: 'planters', title: '+25 Planters', description: 'Adds 25 Planter workers', woodCost: 1100, effect: 'planters' },
+  { id: 'lumberjacks', title: '+25 Lumberjacks', description: 'Adds 25 Lumberjack workers', woodCost: 1200, effect: 'lumberjacks' },
+  { id: 'carrierSpeed', title: '2x Carrier Speed', description: 'Doubles carrier movement and pickup speed', woodCost: 1300, effect: 'carrierSpeed' },
+  { id: 'carriers', title: '+25 Carriers', description: 'Adds 25 Carrier workers', woodCost: 1400, effect: 'carriers' },
+  { id: 'woodValue2', title: '2x Wood Value', description: 'Doubles credits per log again', woodCost: 2500, effect: 'woodValue2' },
 ];
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
