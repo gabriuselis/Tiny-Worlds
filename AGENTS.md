@@ -92,7 +92,7 @@ For an existing feature, read its durable specification and inspect current beha
 
 Work only within the paths listed in the agreed plan. If a new business rule, acceptance criterion, or affected path appears, return the plan to `Draft` and get the developer's agreement on the revision before continuing.
 
-After implementation, show the behavior, verification, and accurate documentation to the developer. Set `Developer acceptance: Accepted` only after the developer explicitly accepts both. Commit the accepted work, then use `npm run feature:ship` for the local checks and direct push to `origin/main`. Do not push merely because tests pass. Git hooks are installed per clone with `npm run hooks:install`.
+After implementation, show the behavior, verification, and accurate documentation to the developer. Set `Developer acceptance: Accepted` only after the developer explicitly accepts both. Then commit the accepted work yourself and use `npm run feature:ship` for the local checks and direct push to `origin/main`; `docs/features/README.md` lists the commands allowed after acceptance. Do not push merely because tests pass. Git hooks are installed per clone with `npm run hooks:install`.
 
 ## Existing code is evidence, not the game plan
 

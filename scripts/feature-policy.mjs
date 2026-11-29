@@ -183,6 +183,68 @@ export function isBootstrapCommand(command) {
   return /^npm\s+run\s+feature:(new|activate|baseline|resume-baseline|change|resume-change)\s+--\s+[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\s+[a-z][a-z0-9]*(?:-[a-z0-9]+)*)?$/.test((command ?? '').trim());
 }
 
+// Splits one plain command into words. Returns null for anything the shell could chain,
+// redirect or expand.
+function commandWords(command) {
+  const words = [];
+  let word = null;
+  let quote = '';
+  for (const char of command.trim()) {
+    if (quote) {
+      if (char === quote) quote = '';
+      else if (quote === '"' && /[$`\\]/.test(char)) return null;
+      else word += char;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      word ??= '';
+    } else if (char === ' ' || char === '\t') {
+      if (word !== null) words.push(word);
+      word = null;
+    } else if (/[\n\r;|&<>()`$\\{}]/.test(char)) {
+      return null;
+    } else {
+      word = (word ?? '') + char;
+    }
+  }
+  if (quote) return null;
+  if (word !== null) words.push(word);
+  return words;
+}
+
+function skipsCommitHooks(options) {
+  for (let i = 0; i < options.length; i++) {
+    const option = options[i];
+    if (option === '--') return false;
+    if (option.startsWith('--')) {
+      // Git accepts abbreviated long options, so match the prefix of --no-verify.
+      if (option.startsWith('--no-v')) return true;
+      if (option === '--message' || option === '--file') i++;
+    } else if (option.startsWith('-')) {
+      for (let j = 1; j < option.length; j++) {
+        if (option[j] === 'n') return true;
+        if ('mFCct'.includes(option[j])) {
+          if (j === option.length - 1) i++;
+          break;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+export function isShipStepCommand(command) {
+  const words = commandWords(command ?? '');
+  if (!words) return false;
+  if (words.join(' ') === 'npm run feature:ship') return true;
+  if (words[0] !== 'git') return false;
+  return words[1] === 'add' || (words[1] === 'commit' && !skipsCommitHooks(words.slice(2)));
+}
+
+function isAccepted(root, work) {
+  const file = work.kind === 'change' ? changePath(root, work.changeId) : featurePath(root, work.featureId);
+  return fs.existsSync(file) && /^Developer acceptance: Accepted\s*$/m.test(fs.readFileSync(file, 'utf8'));
+}
+
 function pathsInEdit(input) {
   if (typeof input.file_path === 'string') return [input.file_path];
   if (typeof input.filePath === 'string') return [input.filePath];
@@ -198,8 +260,7 @@ function isPlanningEdit(root, input) {
   if (relatives.every((file) => file === 'GAME_PLAN.md')) return true;
   assertPlan(root);
   const work = activeWork(root);
-  const planFile = work.kind === 'change' ? changePath(root, work.changeId) : featurePath(root, work.featureId);
-  if (fs.existsSync(planFile) && /^Developer acceptance: Accepted\s*$/m.test(fs.readFileSync(planFile, 'utf8'))) {
+  if (isAccepted(root, work)) {
     throw new Error('Accepted work is closed. Start a new change plan before editing it.');
   }
   const allowed = new Set(['GAME_PLAN.md', `docs/features/${work.featureId}.md`]);
@@ -224,7 +285,16 @@ export function assertToolAllowed(root, input) {
     assertPlan(root);
     if (isBootstrapCommand(command)) return;
     const work = activeWork(root);
-    assertWork(root, work, /(^|\s)(git push|feature:ship)(\s|$)/.test(command) ? 'Accepted' : 'Agreed');
+    if (isAccepted(root, work)) {
+      if (!isShipStepCommand(command)) {
+        throw new Error('Accepted work only allows git add, git commit or npm run feature:ship, each run on its own.');
+      }
+      assertWork(root, work, 'Accepted');
+      return;
+    }
+    // Before acceptance, anything that tries to ship fails on the missing acceptance.
+    const ships = /(^|\s)(git(\s+(-[cC]\s+\S+|--?[^\s;|&]+))*\s+push|feature:ship)(\s|$)/.test(command);
+    assertWork(root, work, ships ? 'Accepted' : 'Agreed');
     return;
   }
 

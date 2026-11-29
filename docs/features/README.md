@@ -21,7 +21,7 @@ If implementation reveals a new business rule, changed acceptance criterion, or 
 
 ## Acceptance and shipping
 
-Show the working behavior, checks, and accurate documentation to the developer. Only after explicit acceptance, mark the active feature or change file `Developer acceptance: Accepted` and check its acceptance criteria. Commit the final files, then run `npm run feature:ship`. The checked-in Git pre-push hook runs type checking, tests, gate tests, and a build before pushing `main` to `origin/main`.
+Show the working behavior, checks, and accurate documentation to the developer. Only after explicit acceptance, mark the active feature or change file `Developer acceptance: Accepted` and check its acceptance criteria. The agent then stages, commits and ships the final files itself with `git add`, `git commit` and `npm run feature:ship`. Once work is accepted, the gate refuses every other changing command and any file edit, so finish the files first. Each of the three commands must run on its own, without chaining, pipes, redirects or options that skip Git hooks; use repeated `-m` options for a longer commit message. The agent pushes only through `npm run feature:ship`. The checked-in Git pre-push hook runs type checking, tests, gate tests, and a build before pushing `main` to `origin/main`.
 
 Run `npm run hooks:install` once per clone. Claude, Codex, and Kilo adapters call the same validator before mutating tools; Git hooks check staged and committed plans. Restart an agent session if it does not load a newly added hook file.
 

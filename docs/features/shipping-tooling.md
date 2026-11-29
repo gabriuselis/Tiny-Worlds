@@ -16,6 +16,7 @@ Agents work from an agreed feature file, and a feature reaches `main` only after
 - Claude, Codex, and Kilo check the active feature before mutating tools run. A shared validator implements the policy.
 - Git commit and push hooks check the same files. A push requires `Developer acceptance: Accepted` in the committed feature file.
 - The developer explicitly accepts the implemented result and accurate documentation before the acceptance field is updated.
+- After acceptance, the agent stages, commits and ships the work itself with `git add`, `git commit` and `npm run feature:ship`, each as a single command. Chaining, pipes, redirects and options that skip Git hooks are refused, as are direct `git push`, file edits and all other changing commands. Pushing stays blocked before acceptance.
 - New features require concrete implementation slices, affected paths, and acceptance criteria in the durable feature file before code work.
 - Existing features require an agreed change file with current behavior, intended change, invariants, affected paths, regression checks, and acceptance criteria. An accepted feature cannot be resumed as new work.
 - An existing feature with no durable spec first gets an `Existing baseline` file; that file may describe current behavior but cannot authorize implementation.

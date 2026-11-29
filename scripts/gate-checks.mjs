@@ -138,6 +138,73 @@ test('existing feature changes require an agreed change plan and regression crit
   assert.throws(() => assertToolAllowed(root, edit), /Accepted work is closed/);
 });
 
+function changeFixture(t, text) {
+  const root = fixture();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'docs', 'changes', 'adjust-sample.md'), text);
+  fs.writeFileSync(path.join(root, '.tiny-worlds-feature'), 'change:sample-feature:adjust-sample\n');
+  return (command) => assertToolAllowed(root, { tool_name: 'Bash', tool_input: { command } });
+}
+
+test('before acceptance the agent can work and commit but cannot push', (t) => {
+  const run = changeFixture(t, change());
+  for (const command of ['npm test', 'git add -A', 'git commit -m "feat: adjust"']) {
+    assert.doesNotThrow(() => run(command), command);
+  }
+  for (const command of ['git push', 'git push origin main', 'git -C . push', 'npm run feature:ship']) {
+    assert.throws(() => run(command), /acceptance/, command);
+  }
+});
+
+test('after acceptance only single staging, commit and ship commands run', (t) => {
+  const run = changeFixture(t, change('Agreed', 'Accepted').replaceAll('- [ ]', '- [x]'));
+  for (const command of [
+    'git add -A',
+    'git add src/adjust.ts docs/changes/adjust-sample.md',
+    'git commit -m "feat: adjust" -m "Co-Authored-By: Agent <agent@example.com>"',
+    "git commit -m 'feat: adjust\n\nA body; with (punctuation) & more'",
+    'git commit -m "- note about -n and --no-verify"',
+    'git commit -m -n',
+    'npm run feature:ship',
+  ]) {
+    assert.doesNotThrow(() => run(command), command);
+  }
+  for (const command of [
+    'git push',
+    'git push origin main',
+    'git push --no-verify origin main',
+    'git commit --no-verify -m x',
+    'git commit --no-veri -m x',
+    'git commit -n -m x',
+    'git commit -anm x',
+    'git commit -m x -n',
+    'git -c core.hooksPath=/dev/null commit -m x',
+    'git add -A && git commit -m x',
+    'git commit -m x && npm run feature:ship',
+    'git commit -m x; rm -rf src',
+    'git commit -m x\nrm -rf src',
+    'git commit -m "$(rm -rf src)"',
+    'git commit -m "`rm -rf src`"',
+    'git commit --no-verif{y,y} -m x',
+    'git commit -m "unclosed',
+    'git add -A | tee log',
+    'git commit -m x > log',
+    'rm -rf src && npm run feature:ship',
+    'npm run feature:ship --ignore-scripts',
+    'echo git push',
+    'touch src/adjust.ts',
+    'git reset --hard',
+    'npm test',
+  ]) {
+    assert.throws(() => run(command), /Accepted work only allows/, command);
+  }
+});
+
+test('accepted work with unchecked criteria cannot be committed', (t) => {
+  const run = changeFixture(t, change('Agreed', 'Accepted'));
+  assert.throws(() => run('git commit -m x'), /unchecked acceptance/);
+});
+
 test('an existing-feature baseline cannot authorize implementation', (t) => {
   const root = fixture();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
