@@ -9,7 +9,17 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "feature:new": "node scripts/feature-workflow.mjs new",
+    "feature:activate": "node scripts/feature-workflow.mjs activate",
+    "feature:baseline": "node scripts/feature-workflow.mjs baseline",
+    "feature:resume-baseline": "node scripts/feature-workflow.mjs resume-baseline",
+    "feature:change": "node scripts/feature-workflow.mjs change",
+    "feature:resume-change": "node scripts/feature-workflow.mjs resume-change",
+    "feature:check": "node scripts/feature-workflow.mjs check",
+    "feature:ship": "node scripts/feature-workflow.mjs ship",
+    "test:gate": "node --test scripts/gate-checks.mjs",
+    "hooks:install": "node scripts/feature-workflow.mjs install-hooks"
   },
   "devDependencies": {
     "@types/three": "^0.178.1",

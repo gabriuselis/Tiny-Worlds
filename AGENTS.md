@@ -84,6 +84,16 @@ Start with the questions that determine the core idea. Continue into the other g
 
 Check the plan again at the start of every later task. If it becomes contradictory or no longer describes the intended game, pause implementation and resolve the direction with the developer before continuing.
 
+## Feature shipping workflow
+
+Read `docs/features/README.md` before changing any feature. Keep business rules in the durable feature file and do not duplicate them in agent instructions. Every new feature needs a concrete, developer-agreed feature plan with implementation slices, risks, and acceptance criteria before code changes. A larger feature must be divided into independently reviewable slices.
+
+For an existing feature, read its durable specification and inspect current behavior first. If the specification is missing, create an existing-feature baseline with `npm run feature:baseline` and get agreement on it; a baseline cannot authorize code work. Create a separate change plan with the current behavior, intended change, affected flows, invariants, acceptance criteria, and regression checks; get developer agreement on that plan before implementation. This applies to bug fixes and extensions too. Use `npm run feature:check` before implementation.
+
+Work only within the paths listed in the agreed plan. If a new business rule, acceptance criterion, or affected path appears, return the plan to `Draft` and get the developer's agreement on the revision before continuing.
+
+After implementation, show the behavior, verification, and accurate documentation to the developer. Set `Developer acceptance: Accepted` only after the developer explicitly accepts both. Commit the accepted work, then use `npm run feature:ship` for the local checks and direct push to `origin/main`. Do not push merely because tests pass. Git hooks are installed per clone with `npm run hooks:install`.
+
 ## Existing code is evidence, not the game plan
 
 The current prototype is a Three.js browser idle game centered on Verdant. Planters grow trees, lumberjacks cut them, and carriers deliver logs for credits. Worker hiring and upgrades exist. Other planets, prestige, and offline progress have partial code or configuration. None of this establishes the intended game idea, progression, or MVP.

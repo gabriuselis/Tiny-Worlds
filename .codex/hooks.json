@@ -1,0 +1,17 @@
+{
+  "description": "Require an agreed game plan and active feature before repository mutations.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/feature-workflow.mjs\" hook",
+            "statusMessage": "Checking Tiny Worlds feature gate"
+          }
+        ]
+      }
+    ]
+  }
+}
