@@ -3,7 +3,7 @@
 Feature ID: shipping-tooling
 Origin: New
 Status: Agreed
-Developer acceptance: Pending
+Developer acceptance: Accepted
 
 ## Player or developer outcome
 
