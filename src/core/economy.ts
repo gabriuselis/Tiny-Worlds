@@ -1,6 +1,7 @@
 import Decimal from 'break_infinity.js';
 import { PLANETS } from './config/planets';
 import { WORKERS, milestoneMultiplier } from './config/workers';
+import { incomeWeight } from './config/levels';
 import { upgradeCost } from './config/upgrades';
 import { gte, mul } from './money';
 import type { GameState, PlanetId, Role, UpgradeId } from './state';
@@ -17,7 +18,7 @@ export function incomePerSecond(state: GameState): Decimal {
     if (!planet.unlocked) continue;
     for (const w of planet.workers) {
       const wc = WORKERS[w.role];
-      const mult = milestoneMultiplier(w.level);
+      const mult = milestoneMultiplier(w.level) * incomeWeight(w.level);
       const rate = (wc.output / wc.cycleTime) * mult * wc.speed;
       total = total.add(new Decimal(rate));
     }

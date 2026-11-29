@@ -1,6 +1,7 @@
 ﻿import Decimal from 'break_infinity.js';
 import { initialState, SAVE_VERSION, MIN_SUPPORTED_SAVE_VERSION, type UpgradeId, type BlessingId } from './state';
 import { toMoney } from './money';
+import { levelOf, logsPerTree } from './config/levels';
 import type { GameState } from './state';
 import { captureProgression, PROGRESSION_SCHEMA_VERSION, type ProgressionSnapshot } from './progression';
 import { captureWorld, WORLD_SCHEMA_VERSION, type WorldSnapshot } from './worldSnapshot';
@@ -110,9 +111,10 @@ function normalizePlots(merged: GameState): void {
       if (!PLOT_STATES.has(plot.state as string)) plot.state = 'empty';
       if (!Number.isFinite(plot.timer)) plot.timer = 0;
       const wood = Number.isFinite(plot.woodLeft) ? Number(plot.woodLeft) : 0;
-      plot.woodLeft = Math.max(0, Math.min(3, Math.round(wood)));
+      plot.woodLeft = Math.max(0, Math.min(logsPerTree(levelOf(plot)), Math.round(wood)));
       if (plot.state === 'logs' && plot.woodLeft === 0) plot.state = 'empty';
       if (plot.state !== 'logs') plot.woodLeft = 0;
+      plot.level = plot.state === 'empty' || plot.level === undefined ? undefined : levelOf(plot);
       if (plot.state !== 'falling') plot.fallDir = undefined;
     }
   }
@@ -126,7 +128,7 @@ function normalizeWorkers(merged: GameState): void {
       worker.pos && Number.isFinite(worker.pos.x) &&
       Number.isFinite(worker.pos.y) && Number.isFinite(worker.pos.z));
     for (const worker of planet.workers) {
-      worker.level = Number.isFinite(worker.level) ? worker.level : 0;
+      worker.level = levelOf(worker);
       worker.stuckTimer = Number.isFinite(worker.stuckTimer) ? worker.stuckTimer : 0;
       worker.stateTimer = Number.isFinite(worker.stateTimer) ? worker.stateTimer : 0;
       worker.carryingLogs = Number.isFinite(worker.carryingLogs) ? worker.carryingLogs : 0;

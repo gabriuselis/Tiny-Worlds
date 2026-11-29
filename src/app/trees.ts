@@ -3,7 +3,8 @@ import { WORLD_CONFIG, PLOT_COUNT, GROW_STAGE_SECONDS, GROW_POP_SECONDS, TREE_TO
 import type { Plot } from '../core/state';
 import { InstanceSlots } from './instanceSlots';
 import { showInstance, removeInstance, clearInstances } from './instanceOps';
-import { createTreeVariantGeometry, createLogGeometry, createContactShadowGeometry, treeMaterials, CROWN_COLORS, CROWN_COLOR_COUNT } from '../render/planet';
+import { createTreeVariantGeometry, createLogGeometry, createContactShadowGeometry, treeMaterials, CROWN_COLOR_COUNT, TREE_VARIANT_COLORS, MERGED_TREE_VARIANT } from '../render/planet';
+import { MERGED_LEVEL, levelOf } from '../core/config/levels';
 import { logEvent } from '../ui/ui';
 import { ctx } from './context';
 import { showError } from './errors';
@@ -64,8 +65,8 @@ function setupTreePools(): void {
     mesh.count = 0;
     planetGroup.add(mesh);
   };
-  for (let c = 0; c < CROWN_COLOR_COUNT; c++) {
-    const geo = createTreeVariantGeometry(CROWN_COLORS[c]);
+  for (let c = 0; c < TREE_VARIANT_COLORS.length; c++) {
+    const geo = createTreeVariantGeometry(TREE_VARIANT_COLORS[c]);
     treeGeometries.push(geo);
     const vp = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial(treeMatOpts), PLOT_COUNT);
     prepare(vp, `tree-variant-pool-${c}`, 3);
@@ -98,8 +99,19 @@ export function initTreePools(): void {
   } catch (err) { showError('setupTreePools failed', err); }
 }
 
+export function treeVariant(plot: Plot): number {
+  return levelOf(plot) === MERGED_LEVEL ? MERGED_TREE_VARIANT : plot.id % CROWN_COLOR_COUNT;
+}
+
+// A plot's level is already cleared when its tree goes, so both possible pools are checked.
+function removeFromVariants(plotId: number, keep = -1): void {
+  for (const c of [plotId % CROWN_COLOR_COUNT, MERGED_TREE_VARIANT]) {
+    if (c !== keep) removeInstance(variantPools[c], variantSlots[c], plotId);
+  }
+}
+
 function removePlotTree(plotId: number): void {
-  removeInstance(variantPools[plotId % CROWN_COLOR_COUNT], variantSlots[plotId % CROWN_COLOR_COUNT], plotId);
+  removeFromVariants(plotId);
   removeInstance(shadowPool, shadowSlots, plotId);
 }
 
@@ -107,15 +119,15 @@ function removePlotLogs(plotId: number, keep: number): void {
   for (let k = keep; k < LOG_LOGS_PER_PILE; k++) removeInstance(logPool, logSlots, plotId * LOG_LOGS_PER_PILE + k);
 }
 
-export function showTreeInstance(plotId: number, matrix: THREE.Matrix4): void {
-  const c = plotId % CROWN_COLOR_COUNT;
+export function showTreeInstance(plotId: number, matrix: THREE.Matrix4, c = plotId % CROWN_COLOR_COUNT): void {
+  removeFromVariants(plotId, c);
   showInstance(variantPools[c], variantSlots[c], plotId, matrix);
   showInstance(shadowPool, shadowSlots, plotId, matrix);
 }
 
 // Updates only a plot that already has a live tree (sway); never allocates.
 export function updateTreeInstance(plotId: number, matrix: THREE.Matrix4): boolean {
-  const c = plotId % CROWN_COLOR_COUNT;
+  const c = variantSlots[MERGED_TREE_VARIANT].slotOf(plotId) >= 0 ? MERGED_TREE_VARIANT : plotId % CROWN_COLOR_COUNT;
   const slot = variantSlots[c].slotOf(plotId);
   const shadowSlot = shadowSlots.slotOf(plotId);
   if (slot < 0 || shadowSlot < 0) return false;
@@ -209,7 +221,7 @@ export function writeTreeMatrices(plot: Plot): void {
     } else {
       treeMatrix.compose(basePos, q, treeScale.set(s, s, s));
       // Same matrix for trunk+crown (merged variant pool) and shadow -> trunk attaches to crown, no gap
-      showTreeInstance(plot.id, treeMatrix);
+      showTreeInstance(plot.id, treeMatrix, treeVariant(plot));
     }
   } else {
     removePlotTree(plot.id);

@@ -27,7 +27,9 @@ body {
   touch-action: none !important;
 }
 
-.upgrade-panel {
+/* The ID is needed to outrank the `#ui-overlay *` rule above. */
+#ui-overlay .upgrade-panel,
+#ui-overlay .upgrade-panel * {
   touch-action: pan-y !important;
 }
 
@@ -628,6 +630,7 @@ body {
 .upgrade-panel {
   height: 30%;
   min-height: 180px;
+  max-height: 39dvh;
   padding: 6px 12px 4px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -705,6 +708,18 @@ body {
 
 .upgrade-card .upgrade-btn.disabled .coin {
   display: none;
+}
+
+.upgrade-card .upgrade-btn.merge-btn {
+  margin-top: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.merge-note {
+  font-size: 10px;
+  font-weight: 600;
 }
 
 .coin {

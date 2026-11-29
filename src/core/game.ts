@@ -163,6 +163,7 @@ export function spawnLogPiles(g: GameState, count: number, rng: () => number): n
     const idx = Math.floor(rng() * candidates.length) % candidates.length;
     const plot = candidates.splice(idx, 1)[0];
     plot.state = 'logs';
+    plot.level = undefined;
     plot.woodLeft = 3;
     plot.timer = 0;
     plot.reservedBy = undefined;

@@ -13,7 +13,7 @@ Tiny Worlds is an idle game about growing a visibly living miniature planet. On 
 
 ## MVP progression and major unlocks
 
-Start with the current setup and timings. Hire Planters and Lumberjacks to establish the first sale. Add Carriers and buy the available speed and wood-value upgrades to improve throughput. Workers and upgrades become available when affordable; this MVP does not require a new milestone gate, an in-game ending, or a second-planet unlock. Do not change pacing merely to match the older master plan; use playtest analytics before tuning it.
+Start with the current setup and timings. Hire Planters and Lumberjacks to establish the first sale. Add Carriers and buy the available speed and wood-value upgrades to improve throughput. Merge 15 level 1 workers of a role into one level 2 worker. Level 2 workers plant, harvest and carry level 2 trees, which yield more wood and credits. Workers and upgrades become available when affordable; this MVP does not require a new milestone gate, an in-game ending, or a second-planet unlock. Do not change pacing merely to match the older master plan; use playtest analytics before tuning it.
 
 ## Role of each MVP system
 
@@ -25,7 +25,7 @@ Start with the current setup and timings. Hire Planters and Lumberjacks to estab
 
 ## MVP boundary
 
-**Included:** A reliable Verdant forestry loop, its existing worker roles and available upgrades, clear feedback for purchases and production, local save and reload, inspectable playtest analytics, and working core controls on phone and desktop. Current balance and timing remain unchanged until measured.
+**Included:** A reliable Verdant forestry loop, its existing worker roles and available upgrades, clear feedback for purchases and production, local save and reload, inspectable playtest analytics, and working core controls on phone and desktop. Level 1 balance and timing remain unchanged until measured; level 2 values are first estimates to be playtested.
 
 **Excluded until after the MVP:** Tutorial prompts, quests, rotating alien demand, offline rewards, random events, daily rewards, boosts, cosmetics, sound, playable later planets, prestige, cloud saves, ads, purchases, and mobile packaging. These are candidates for later Verdant work or subsequent phases, not promises for this MVP.
 

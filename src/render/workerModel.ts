@@ -31,7 +31,7 @@ export interface WorkerModel extends WorkerRig {
  * is expressed in the renderer's parent space, and each frame the renderer copies every part's
  * world matrix into the shared InstancedMesh pools. The caller positions it with placeWorkerModel().
  */
-export function createWorkerModel(role: string, renderer: WorkerRenderer): WorkerModel {
+export function createWorkerModel(role: string, renderer: WorkerRenderer, level = 0): WorkerModel {
   const bindings: PartBinding[] = [];
   const bind = (
     kind: PoolKind,
@@ -40,7 +40,7 @@ export function createWorkerModel(role: string, renderer: WorkerRenderer): Worke
     gate: THREE.Object3D | null = null,
     alpha: Float32Array | null = null,
   ): void => {
-    bindings.push({ pool: renderer.pool(kind, role), node, gate, index, alpha });
+    bindings.push({ pool: renderer.pool(kind, role, level), node, gate, index, alpha });
   };
 
   const group = new THREE.Group();

@@ -8,7 +8,8 @@ import {
   initTreePools, writeTreeMatrices, syncTrees, variantPools, variantSlots, shadowPool, shadowSlots, logPool, logSlots,
   fallingPools, updateTreeInstance,
 } from '../src/app/trees';
-import { CROWN_COLOR_COUNT } from '../src/render/planet';
+import { updateTreeInstances, updateFallingTrees } from '../src/app/treeUpdates';
+import { CROWN_COLOR_COUNT, MERGED_TREE_VARIANT } from '../src/render/planet';
 import { LOG_LOGS_PER_PILE, PLANET_RADIUS, TREE_TOTAL_HEIGHT, WORLD_CONFIG } from '../src/core/config/world';
 import type { Plot } from '../src/core/state';
 
@@ -156,6 +157,42 @@ describe('tree pools', () => {
         }
       }
     }
+  });
+
+  it('draws level 2 trees in their own variant, through sway, falling and removal', () => {
+    const plot = plotAt(6, 'grown', { level: 1 });
+    writeTreeMatrices(plot);
+    expect(variantPools[MERGED_TREE_VARIANT].count).toBe(1);
+    expect(liveTrees()).toBe(1);
+    expect(updateTreeInstance(plot.id, new THREE.Matrix4())).toBe(true);
+
+    plot.state = 'falling';
+    plot.timer = 0.5;
+    writeTreeMatrices(plot);
+    expect(liveTrees()).toBe(0);
+    setPlots([plot]);
+    Object.assign(ctx, { verdant: (ctx as any).state.planets.verdant, particles: null, floaters: null, frameCount: 0 });
+    (ctx as any).verdant.usablePlotCount = 1;
+    updateTreeInstances();
+    updateFallingTrees();
+    expect(fallingPools.map((pool) => pool.count)).toEqual([0, 0, 0, 0, 1]);
+
+    plot.state = 'grown';
+    writeTreeMatrices(plot);
+    // The core clears the level in the same step that empties the plot.
+    plot.state = 'empty';
+    plot.level = undefined;
+    writeTreeMatrices(plot);
+    expect(liveTrees() + shadowPool.count).toBe(0);
+  });
+
+  it('never leaves a plot in both variants when its level changes', () => {
+    const plot = plotAt(6, 'sapling', { level: 1 });
+    writeTreeMatrices(plot);
+    plot.level = undefined;
+    writeTreeMatrices(plot);
+    expect(variantPools[MERGED_TREE_VARIANT].count).toBe(0);
+    expect(liveTrees()).toBe(1);
   });
 
   it('falling pools have a fixed capacity matching the config', () => {

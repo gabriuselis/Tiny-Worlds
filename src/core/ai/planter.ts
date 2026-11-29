@@ -8,6 +8,7 @@ import {
   WORKER_SCALE,
 } from '../config/worker';
 import { plantSpeedMult } from '../config/upgrades';
+import { levelOf } from '../config/levels';
 import type { GameState, Plot, Vec3, Worker } from '../state';
 
 // Backwards-compatible named exports.
@@ -190,6 +191,7 @@ export function updatePlanter(w: Worker, plots: Plot[], gameState: GameState, dt
       w.stateTimer = w.plantTimer;
       if (w.plantTimer <= 0) {
         plot.state = 'sapling';
+        plot.level = levelOf(w);
         plot.timer = GROW_STAGE_SECONDS[0] * plantMult;
         plot.reservedBy = undefined;
         plot.popTimer = GROW_POP_SECONDS;

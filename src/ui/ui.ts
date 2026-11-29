@@ -8,6 +8,9 @@ import { PLOT_COUNT } from '../core/config/world';
 import { logsPerMinute } from '../core/wood';
 import { totalWoodValueMultiplier, hasAffordableBlessing } from '../core/blessings';
 import type { GameState, Role, UpgradeId } from '../core/state';
+import { BASE_LEVEL, MERGED_LEVEL } from '../core/config/levels';
+import { countWorkers } from '../core/merge';
+import { createMergeButton, type MergeButton } from './mergeButton';
 
 // ============================================================
 // Diagnostic log box (bottom-left, monospace, pointer-events none)
@@ -192,6 +195,8 @@ export class UI {
   private autoActive = false;
   private hireHandlers: Partial<Record<Role, () => void>> = {};
   private upgradeHandler: ((id: UpgradeId) => void) | null = null;
+  private mergeHandler: ((role: Role) => void) | null = null;
+  private mergeButtons: MergeButton[] = [];
   private blessingHandler: ((id: string) => void) | null = null;
   private reportError?: ReportError;
 
@@ -421,7 +426,7 @@ const nameDiv = document.createElement('div');
         const isHire = !!HIRE_ROLES[s.id];
 
         if (isHire) {
-          // Hire cards: title, "Role: n" count line, UPGRADE button with cost.
+          // Hire cards: title, per-level counts, BUY button with cost, MERGE button.
           const valDiv = document.createElement('div');
           valDiv.className = 'card-value';
           valDiv.id = `ui-val-${s.id}`;
@@ -446,7 +451,7 @@ const nameDiv = document.createElement('div');
         const span = document.createElement('span');
         span.className = 'btn-label';
         span.id = `ui-btn-label-${s.id}`;
-        span.textContent = 'UPGRADE';
+        span.textContent = isHire ? 'BUY' : 'UPGRADE';
         btn.appendChild(span);
 
         const costSpan = document.createElement('span');
@@ -456,6 +461,12 @@ const nameDiv = document.createElement('div');
         btn.appendChild(costSpan);
 
         card.appendChild(btn);
+        const mergeRole = HIRE_ROLES[s.id];
+        if (mergeRole) {
+          const merge = createMergeButton(mergeRole, () => this.mergeHandler?.(mergeRole));
+          card.appendChild(merge.element);
+          this.mergeButtons.push(merge);
+        }
         this.elUpgradePanel.appendChild(card);
 
         this.cardBtns.set(s.id, btn);
@@ -481,6 +492,10 @@ const nameDiv = document.createElement('div');
 
   setUpgradeHandler(fn: (id: UpgradeId) => void): void {
     this.upgradeHandler = fn;
+  }
+
+  setMergeHandler(fn: (role: Role) => void): void {
+    this.mergeHandler = fn;
   }
 
   setBlessingHandler(fn: (id: string) => void): void {
@@ -757,6 +772,8 @@ if (this.autoActive !== this.lastAutoActive) {
       this.lastBlessingAffordable = blessingAffordable;
     }
 
+    for (const merge of this.mergeButtons) merge.update(state);
+
     // Upgrade cards (only patch when value/cost/affordable changes)
     for (const s of CARD_SPECS) {
       const level = state.upgrades[s.id];
@@ -778,8 +795,10 @@ if (this.autoActive !== this.lastAutoActive) {
         } else {
           purchased = verdant.workers.filter((w) => w.role === role).length;
         }
-        const existing = verdant.workers.filter((w) => w.role === role).length;
-        valueText = `${HIRE_VALUE_LABEL[role] ?? role}: ${existing}`;
+        const base = countWorkers(state, role, BASE_LEVEL);
+        const merged = countWorkers(state, role, MERGED_LEVEL);
+        valueText = `${HIRE_VALUE_LABEL[role] ?? role}: ${base} \u00b7 Lv 2: ${merged}`;
+        labelText = 'BUY';
         cost = costOf(role, purchased);
         affordable = gte(c, cost);
       } else {

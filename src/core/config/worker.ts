@@ -1,11 +1,18 @@
 // Worker (little person) configuration: model dimensions, animation and AI timings.
 // Single source of truth for everything the render layer needs.
 
+import { MERGED_LEVEL } from './levels';
+
 const DEG = Math.PI / 180;
 
 // Overall multiplier so the person is readable at the default zoom.
 // Model height ~0.232 u; at 1.12 the worker stands ~0.26 u tall (was 1.6 / ~0.37 u).
 export const WORKER_SCALE = 1.12;
+export const MERGED_WORKER_SCALE = 1.17;
+
+export function workerScale(level: number): number {
+  return level === MERGED_LEVEL ? MERGED_WORKER_SCALE : WORKER_SCALE;
+}
 
 // ----- Planter behaviour timings -----
 export const WORKER_MIN_RUN_SECONDS = 3; // must run at least this long before planting
@@ -133,6 +140,8 @@ export const WORKER_COLORS = {
   lumberjackHatBrim: 0x553a22,
   carrierHat: 0xf2b705,
   carrierHatBrim: 0xc99a04,
+  mergedHat: 0xd50000,
+  mergedHatBrim: 0x9b0000,
   backpack: 0x6d4c2f,
   backpackStrap: 0x4e3521,
   axeHead: 0xb0b6ba,

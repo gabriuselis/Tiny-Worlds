@@ -3,6 +3,7 @@ import { add, toMoney } from './money';
 import { sellWood } from './progressionCommands';
 import type { GameState, Plot } from './state';
 import { TAP_COLLECT_INSTANT_SELL, COLLECT_LOG_INTERVAL } from './config/world';
+import { BASE_LEVEL, levelOf } from './config/levels';
 
 const ONE = toMoney(1);
 
@@ -52,7 +53,7 @@ export function takeLog(
 
   if (source === 'player' && TAP_COLLECT_INSTANT_SELL) {
     // Instant sale reuses the same credit/woodToSell conversion as deliveries.
-    sellWood(game, 1);
+    sellWood(game, 1, levelOf(plot));
   } else {
     plot.collectQueue = (plot.collectQueue ?? 0) + 1;
   }
@@ -119,6 +120,7 @@ export function processPlayerCollection(game: GameState, dt: number): void {
     // If all logs collected, clear the queue and mark plot empty
     if ((plot.woodLeft ?? 0) <= 0) {
       plot.state = 'empty';
+      plot.level = undefined;
       plot.woodLeft = 0;
       plot.collectQueue = 0;
       plot.collectTimer = 0;
@@ -138,8 +140,8 @@ export function logsPerMinute(state: GameState): number {
 }
 
 /** Convert delivered logs into credits. Does NOT touch the visible Wood counter. */
-export function sellDeliveredLogs(state: GameState, logs: number): Decimal {
-  const earned = sellWood(state, logs);
+export function sellDeliveredLogs(state: GameState, logs: number, level = BASE_LEVEL): Decimal {
+  const earned = sellWood(state, logs, level);
   if (earned.eq(0)) return earned;
   logsDelivered += logs;
   return earned;

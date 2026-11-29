@@ -8,9 +8,9 @@ import { recordLogTaken, sellDeliveredLogs } from '../wood';
 import { angularDist, dirFromPos, dirToPos, advance, standSpotDir } from './motion';
 import type { GameState, Plot, Worker } from '../state';
 import { blessingCarrierSpeedMultiplier } from '../blessings';
+import { carryCapacity, levelOf } from '../config/levels';
 
 const PICKUP_SECONDS = WORLD_CONFIG.pickupTime;
-const CARRY_CAPACITY = WORLD_CONFIG.carryCapacity;
 const STANDING = WORLD_CONFIG.standingOffset;
 const RETRY = WORLD_CONFIG.lumberjackRetry;
 const DELIVER_SECONDS = 0.6;
@@ -36,6 +36,7 @@ function findPile(w: Worker, plots: Plot[]): Plot | undefined {
   let bestD = Infinity;
   for (const p of plots) {
     if (p.state !== 'logs' || (p.woodLeft ?? 0) <= 0 || p.reservedBy !== undefined || p.beingCollected) continue;
+    if (levelOf(p) !== levelOf(w)) continue;
     const d = angularDist(myDir, p.dir);
     if (d < bestD) { bestD = d; best = p; }
   }
@@ -55,18 +56,15 @@ function carrierSpeed(game: GameState): number {
   return WORKER_RUN_SPEED * blessingCarrierSpeedMultiplier(game);
 }
 
-function pickupTime(game: GameState): number {
-  return PICKUP_SECONDS / blessingCarrierSpeedMultiplier(game);
-}
-
 function perLogSeconds(game: GameState): number {
-  return pickupTime(game) / LOG_LOGS_PER_PILE;
+  return PICKUP_SECONDS / blessingCarrierSpeedMultiplier(game) / LOG_LOGS_PER_PILE;
 }
 
 export function updateCarrier(w: Worker, plots: Plot[], game: GameState, dt: number): void {
   const speed = carrierSpeed(game);
-  const pickTime = pickupTime(game);
+  const capacity = carryCapacity(levelOf(w));
   const perLog = perLogSeconds(game);
+  const pickTime = perLog * capacity;
 
   switch (w.state) {
     case 'idle': {
@@ -139,7 +137,7 @@ export function updateCarrier(w: Worker, plots: Plot[], game: GameState, dt: num
 
       // One log roughly every PER_LOG_SECONDS: wood ticks up per log.
       const elapsed = pickTime - w.actionTimer;
-      const desired = Math.min(CARRY_CAPACITY, Math.floor(elapsed / perLog + 1e-9));
+      const desired = Math.min(capacity, Math.floor(elapsed / perLog + 1e-9));
       let take = Math.min(desired - (w.carryingLogs ?? 0), plot.woodLeft ?? 0);
       while (take > 0) {
         recordLogTaken(game, w.id, plot.id, 'carrier');
@@ -150,6 +148,7 @@ export function updateCarrier(w: Worker, plots: Plot[], game: GameState, dt: num
       if ((plot.woodLeft ?? 0) <= 0) {
         // Plot is free for a planter the moment the last log is lifted.
         plot.state = 'empty';
+        plot.level = undefined;
         plot.woodLeft = 0;
         plot.popTimer = undefined;
       }
@@ -186,7 +185,7 @@ export function updateCarrier(w: Worker, plots: Plot[], game: GameState, dt: num
       w.stateTimer = w.actionTimer;
       if (w.actionTimer > 0) return;
       const logs = w.carryingLogs ?? 0;
-      sellDeliveredLogs(game, logs);
+      sellDeliveredLogs(game, logs, levelOf(w));
       w.carryingLogs = 0;
       goIdle(w);
       return;

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { WORLD_CONFIG } from '../core/config/world';
-import { CROWN_COLOR_COUNT } from '../render/planet';
+import { TREE_VARIANT_COLORS } from '../render/planet';
 import { ctx } from './context';
 import {
   fallingPools, treeMatrix, treeScale, dirtyTreeSet, sway,
-  hashAngle, clamp01, plotScale, writeTreeMatrices, updateTreeInstance, flagTreeBuffers,
+  hashAngle, clamp01, plotScale, writeTreeMatrices, updateTreeInstance, flagTreeBuffers, treeVariant,
 } from './trees';
 
-const fallingCounts = new Array<number>(CROWN_COLOR_COUNT).fill(0);
+const fallingCounts = new Array<number>(TREE_VARIANT_COLORS.length).fill(0);
 const _floaterPos = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _pos = new THREE.Vector3();
@@ -122,7 +122,7 @@ export function updateFallingTrees(): void {
 
   for (const plot of ctx.state.planets.verdant.plots) {
     if (plot.state !== 'falling') continue;
-    const c = plot.id % CROWN_COLOR_COUNT;
+    const c = treeVariant(plot);
     const pool = fallingPools[c];
     const slot = counts[c];
     if (slot >= WORLD_CONFIG.maxFallingTrees) continue;

@@ -48,7 +48,8 @@ export interface Plot {
   state: PlotStage;
   timer: number;
   reservedBy?: number; // worker id
-  woodLeft?: number; // logs remaining on a 'logs' pile (0..3)
+  woodLeft?: number; // logs remaining on a 'logs' pile
+  level?: number; // tree level, unset means level 1
   fallDir?: Vec3; // tangent direction the tree falls toward
   popTimer?: number; // visual pop scale boost when a growth stage changes
   collectQueue?: number; // number of logs queued for carrier pickup
@@ -73,7 +74,7 @@ export interface Worker {
   stateTimer?: number; // planter: seconds left in the current AI state (debug)
   chopTimer?: number; // lumberjack: seconds left chopping
   actionTimer?: number; // carrier: pickup / delivery seconds left
-  carryingLogs?: number; // carrier/self-haul: logs currently held (0..3)
+  carryingLogs?: number; // carrier/self-haul: logs currently held
   standDir?: Vec3; // AI: direction of the standing spot beside the target
 }
 

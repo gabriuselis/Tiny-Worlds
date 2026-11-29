@@ -40,6 +40,10 @@ function mixColor(a: { r: number; g: number; b: number }, b: { r: number; g: num
 // Crown colors: bright leafy greens (4 variants, one per crown InstancedMesh)
 export const CROWN_COLORS = [0x3fae49, 0x4cbf56, 0x36a042, 0x58c961];
 export const CROWN_COLOR_COUNT = CROWN_COLORS.length;
+export const MERGED_CROWN_COLOR = 0xc8553d;
+// Level 1 variants first, then the single level 2 variant.
+export const TREE_VARIANT_COLORS = [...CROWN_COLORS, MERGED_CROWN_COLOR];
+export const MERGED_TREE_VARIANT = CROWN_COLOR_COUNT;
 
 const SHADOW_COLOR = 0x1b5e20;
 

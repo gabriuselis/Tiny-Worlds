@@ -18,6 +18,7 @@ import {
   tangentTowards,
 } from './motion';
 import { chopSpeedMult } from '../config/upgrades';
+import { levelOf } from '../config/levels';
 import type { GameState, Plot, Vec3, Worker } from '../state';
 
 const CHOP_SECONDS = WORLD_CONFIG.chopTime;
@@ -49,7 +50,7 @@ function findGrown(w: Worker, plots: Plot[]): Plot | undefined {
   let best: Plot | undefined;
   let bestD = Infinity;
   for (const p of plots) {
-    if (p.state !== 'grown' || p.reservedBy !== undefined) continue;
+    if (p.state !== 'grown' || p.reservedBy !== undefined || levelOf(p) !== levelOf(w)) continue;
     const d = angularDist(myDir, p.dir);
     if (d < bestD) { bestD = d; best = p; }
   }
@@ -62,14 +63,15 @@ function findPile(w: Worker, plots: Plot[]): Plot | undefined {
   let bestD = Infinity;
   for (const p of plots) {
     if (p.state !== 'logs' || (p.woodLeft ?? 0) <= 0 || p.reservedBy !== undefined || p.beingCollected) continue;
+    if (levelOf(p) !== levelOf(w)) continue;
     const d = angularDist(myDir, p.dir);
     if (d < bestD) { bestD = d; best = p; }
   }
   return best;
 }
 
-function hasCarrier(game: GameState): boolean {
-  return game.planets.verdant.workers.some((w) => w.role === 'carrier');
+function hasCarrier(game: GameState, level: number): boolean {
+  return game.planets.verdant.workers.some((w) => w.role === 'carrier' && levelOf(w) === level);
 }
 
 function startWalk(w: Worker, plot: Plot): void {
@@ -101,7 +103,7 @@ export function updateLumberjack(w: Worker, plots: Plot[], game: GameState, dt: 
       if (w.stateTimer > 0) return;
       const tree = findGrown(w, plots);
       if (tree) { startWalk(w, tree); return; }
-      if (SELF_HAUL && !hasCarrier(game)) {
+      if (SELF_HAUL && !hasCarrier(game, levelOf(w))) {
         const pile = findPile(w, plots);
         if (pile) { startWalk(w, pile); return; }
       }
@@ -115,7 +117,7 @@ export function updateLumberjack(w: Worker, plots: Plot[], game: GameState, dt: 
       w.stuckTimer += dt;
       const tree = findGrown(w, plots);
       if (tree) { startWalk(w, tree); return; }
-      if (SELF_HAUL && !hasCarrier(game)) {
+      if (SELF_HAUL && !hasCarrier(game, levelOf(w))) {
         const pile = findPile(w, plots);
         if (pile) { startWalk(w, pile); return; }
       }
@@ -222,6 +224,7 @@ case 'chopping': {
       if (take > 0) recordLogTaken(game, w.id, plot.id, 'lumberjack');
       if (plot.woodLeft <= 0) {
         plot.state = 'empty';
+        plot.level = undefined;
         plot.woodLeft = 0;
       }
       plot.reservedBy = undefined;
@@ -255,7 +258,7 @@ case 'chopping': {
       w.stateTimer = w.actionTimer;
       if (w.actionTimer > 0) return;
       const logs = Math.min(LOG_LOGS_PER_PILE, w.carryingLogs ?? 1);
-      sellDeliveredLogs(game, logs);
+      sellDeliveredLogs(game, logs, levelOf(w));
       w.carryingLogs = 0;
       goIdle(w);
       return;

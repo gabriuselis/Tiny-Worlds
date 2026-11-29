@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { WORKER_ANIM as A } from '../core/config/worker';
 import { HIDDEN_INSTANCE_MATRIX, InstancePool } from './workerPool';
-import { getRoleGeometries, getSharedResources } from './workerResources';
+import { getMergedHeadGeometry, getRoleGeometries, getSharedResources } from './workerResources';
+import { MERGED_LEVEL } from '../core/config/levels';
 
 export type PoolKind = 'leg' | 'shadow' | 'dirt' | 'bubble' | 'logA' | 'logB' | 'body' | 'arm' | 'tool' | 'head';
 
@@ -41,11 +42,13 @@ export class WorkerRenderer {
     return this.rigs.size;
   }
 
-  pool(kind: PoolKind, role: string): InstancePool {
-    const key = kind === 'body' || kind === 'arm' || kind === 'tool' || kind === 'head' ? `${kind}:${role}` : kind;
+  pool(kind: PoolKind, role: string, level = 0): InstancePool {
+    const merged = kind === 'head' && level === MERGED_LEVEL;
+    const roleKey = kind === 'body' || kind === 'arm' || kind === 'tool' || kind === 'head' ? `${kind}:${role}` : kind;
+    const key = merged ? `${roleKey}:merged` : roleKey;
     let pool = this.pools.get(key);
     if (!pool) {
-      pool = this.createPool(key, kind, role);
+      pool = this.createPool(key, kind, role, merged);
       this.pools.set(key, pool);
     }
     return pool;
@@ -93,7 +96,7 @@ export class WorkerRenderer {
     this.pools.clear();
   }
 
-  private createPool(key: string, kind: PoolKind, role: string): InstancePool {
+  private createPool(key: string, kind: PoolKind, role: string, merged: boolean): InstancePool {
     const res = getSharedResources();
     const base = { name: `workers-${key}`, parent: this.parent, boundsRadius: this.boundsRadius };
     const solid = { ...base, material: res.material, renderOrder: OPAQUE_ORDER };
@@ -107,7 +110,11 @@ export class WorkerRenderer {
       case 'tool':
         return new InstancePool({ ...solid, geometry: getRoleGeometries(role).tool!, perOwner: 1 });
       case 'head':
-        return new InstancePool({ ...solid, geometry: getRoleGeometries(role).head, perOwner: 1 });
+        return new InstancePool({
+          ...solid,
+          geometry: merged ? getMergedHeadGeometry(role) : getRoleGeometries(role).head,
+          perOwner: 1,
+        });
       case 'logA':
         return new InstancePool({ ...solid, geometry: res.carryLogGeometries[0], perOwner: 2 });
       case 'logB':

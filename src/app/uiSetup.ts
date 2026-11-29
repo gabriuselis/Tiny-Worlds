@@ -5,7 +5,7 @@ import type { UpgradeId } from '../core/state';
 import { UI, showToast } from '../ui/ui';
 import { ctx } from './context';
 import { showError } from './errors';
-import { addWorker } from './workerVisuals';
+import { addWorker, mergeRole } from './workerVisuals';
 import { spendableWood, getBlessingsStatus, buyBlessing } from '../core/blessings';
 
 export function initUi(): void {
@@ -16,6 +16,7 @@ export function initUi(): void {
     ui.setHireHandler('planter', () => addWorker('planter'));
     ui.setHireHandler('lumberjack', () => addWorker('lumberjack'));
     ui.setHireHandler('carrier', () => addWorker('carrier'));
+    ui.setMergeHandler(mergeRole);
 
     ui.setUpgradeHandler((id: UpgradeId) => {
       try {

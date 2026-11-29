@@ -21,6 +21,7 @@ export interface SharedResources {
   bubbleGeometry: THREE.PlaneGeometry;
   bubbleMaterial: THREE.MeshBasicMaterial;
   roles: Map<string, RoleGeometries>;
+  mergedHeads: Map<string, THREE.BufferGeometry>;
 }
 
 const scratchMatrix = new THREE.Matrix4();
@@ -139,15 +140,16 @@ function buildToolGeometry(role: string): THREE.BufferGeometry | null {
   ]);
 }
 
-function buildHeadGeometry(role: string): THREE.BufferGeometry {
+function hatColors(role: string, merged: boolean): [number, number] {
+  if (merged) return [WORKER_COLORS.mergedHat, WORKER_COLORS.mergedHatBrim];
+  if (role === 'lumberjack') return [WORKER_COLORS.lumberjackHat, WORKER_COLORS.lumberjackHatBrim];
+  if (role === 'carrier') return [WORKER_COLORS.carrierHat, WORKER_COLORS.carrierHatBrim];
+  return [WORKER_COLORS.cap, WORKER_COLORS.capBrim];
+}
+
+function buildHeadGeometry(role: string, merged = false): THREE.BufferGeometry {
   const lumberjack = role === 'lumberjack';
-  const carrier = role === 'carrier';
-  const cap = lumberjack ? WORKER_COLORS.lumberjackHat : carrier ? WORKER_COLORS.carrierHat : WORKER_COLORS.cap;
-  const brim = lumberjack
-    ? WORKER_COLORS.lumberjackHatBrim
-    : carrier
-      ? WORKER_COLORS.carrierHatBrim
-      : WORKER_COLORS.capBrim;
+  const [cap, brim] = hatColors(role, merged);
   const parts = [
     part(new THREE.SphereGeometry(M.headRadius, 12, 10), WORKER_COLORS.skin),
     part(new THREE.SphereGeometry(M.capRadius, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap),
@@ -195,6 +197,7 @@ export function getSharedResources(): SharedResources {
     bubbleGeometry: new THREE.PlaneGeometry(1, 1),
     bubbleMaterial: makeBubbleMaterial(makeBubbleTexture()),
     roles: new Map(),
+    mergedHeads: new Map(),
   };
   return shared;
 }
@@ -212,6 +215,16 @@ export function getRoleGeometries(role: string): RoleGeometries {
     res.roles.set(role, geos);
   }
   return geos;
+}
+
+export function getMergedHeadGeometry(role: string): THREE.BufferGeometry {
+  const res = getSharedResources();
+  let head = res.mergedHeads.get(role);
+  if (!head) {
+    head = buildHeadGeometry(role, true);
+    res.mergedHeads.set(role, head);
+  }
+  return head;
 }
 
 /** Frees every cached worker geometry, material and texture. Only call when no worker model is alive. */
@@ -235,4 +248,5 @@ export function disposeSharedWorkerResources(): void {
     geos.tool?.dispose();
     geos.head.dispose();
   }
+  for (const head of res.mergedHeads.values()) head.dispose();
 }

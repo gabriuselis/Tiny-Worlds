@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORKER_SCALE, WORKER_APPEAR_SECONDS, WORKER_POOL } from '../core/config/worker';
+import { workerScale, WORKER_APPEAR_SECONDS, WORKER_POOL } from '../core/config/worker';
 import { sweepReservations } from '../core/game';
 import type { Role, Plot } from '../core/state';
 import {
@@ -73,11 +73,20 @@ export function addWorker(role: Role, free = false) {
       showToast(`Not enough credits for ${role}`);
       return;
     }
-    const vm = createWorkerModel(worker.role, workerRenderer());
+    const vm = createWorkerModel(worker.role, workerRenderer(), worker.level);
     vm.puffTimer = WORKER_APPEAR_SECONDS;
     workerVisuals.set(worker.id, vm);
     ctx.uiNeedsUpdate = true;
   } catch (err) { showError(`addWorker: ${err instanceof Error ? err.message : err}`); }
+}
+
+export function mergeRole(role: Role) {
+  try {
+    if (!ctx.progression.merge(role, pickSpawnDir())) return;
+    syncWorkers();
+    showToast(`Level 2 ${role} created`);
+    ctx.uiNeedsUpdate = true;
+  } catch (err) { showError(`mergeRole: ${err instanceof Error ? err.message : err}`); }
 }
 
 // ===== Worker visuals: sync one model per worker from the shared state =====
@@ -88,7 +97,7 @@ export function syncWorkers(): void {
   const workers = state.planets.verdant.workers;
   for (const w of workers) {
     if (!workerVisuals.has(w.id)) {
-      const vm = createWorkerModel(w.role, workerRenderer());
+      const vm = createWorkerModel(w.role, workerRenderer(), w.level);
       vm.puffTimer = WORKER_APPEAR_SECONDS;
       workerVisuals.set(w.id, vm);
     }
@@ -172,7 +181,7 @@ export function updateWorkerVisuals(dt: number): void {
         spawnScale = 1;
       }
     }
-    vm.group.scale.setScalar(WORKER_SCALE * spawnScale);
+    vm.group.scale.setScalar(workerScale(w.level) * spawnScale);
   }
   workerRenderer().flush();
 }

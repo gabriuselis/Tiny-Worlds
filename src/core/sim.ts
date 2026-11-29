@@ -1,4 +1,5 @@
-import { WORLD_CONFIG, GROW_STAGE_SECONDS, GROW_POP_SECONDS, LOG_LOGS_PER_PILE } from './config/world';
+import { WORLD_CONFIG, GROW_STAGE_SECONDS, GROW_POP_SECONDS } from './config/world';
+import { levelOf, logsPerTree } from './config/levels';
 import { incomePerSecond } from './economy';
 import { add, mul } from './money';
 import { updatePlanter } from './ai/planter';
@@ -53,7 +54,7 @@ function tickPlots(state: GameState, planet: PlanetState, dt: number): void {
       plot.timer -= dt;
       if (plot.timer <= 0) {
         plot.state = 'logs';
-        plot.woodLeft = LOG_LOGS_PER_PILE;
+        plot.woodLeft = logsPerTree(levelOf(plot));
         plot.timer = 0;
         plot.fallDir = undefined;
         plot.reservedBy = undefined;
