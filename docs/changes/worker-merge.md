@@ -3,7 +3,7 @@
 Change ID: worker-merge
 Feature ID: worker-hiring
 Status: Agreed
-Developer acceptance: Pending
+Developer acceptance: Accepted
 
 ## Current behavior
 
@@ -86,15 +86,15 @@ Non-goals: level 3, buying level 2 workers, changing level 1 balance, fixing Cho
 
 ## Acceptance criteria
 
-- [ ] Merge is available only with at least 15 level 1 workers of that role, and for Lumberjacks and Carriers only once a level 2 Planter exists.
-- [ ] A merge removes exactly 15 level 1 workers, adds one level 2 worker, charges nothing and leaves no plot reserved by a removed worker.
-- [ ] Level 2 trees give 9 logs at the level 2 price, and no worker handles the other level's trees.
-- [ ] Hire cards show `BUY`, the count at each level and the merge progress.
-- [ ] Level 2 workers have a red hat and larger size, and level 2 trees have a red-tinted crown.
-- [ ] Level 2 workers, trees and partly collected piles survive a reload, and old saves load as all level 1.
-- [ ] Level 1 behaviour is unchanged and blessings still add level 1 workers.
-- [ ] After acceptance the agent can stage, commit and run `npm run feature:ship`.
-- [ ] After acceptance the agent cannot edit files, push directly, skip Git hooks or chain other commands onto the allowed ones, and it cannot push before acceptance.
+- [x] Merge is available only with at least 15 level 1 workers of that role, and for Lumberjacks and Carriers only once a level 2 Planter exists.
+- [x] A merge removes exactly 15 level 1 workers, adds one level 2 worker, charges nothing and leaves no plot reserved by a removed worker.
+- [x] Level 2 trees give 9 logs at the level 2 price, and no worker handles the other level's trees.
+- [x] Hire cards show `BUY`, the count at each level and the merge progress.
+- [x] Level 2 workers have a red hat and larger size, and level 2 trees have a red-tinted crown.
+- [x] Level 2 workers, trees and partly collected piles survive a reload, and old saves load as all level 1.
+- [x] Level 1 behaviour is unchanged and blessings still add level 1 workers.
+- [x] After acceptance the agent can stage, commit and run `npm run feature:ship`.
+- [x] After acceptance the agent cannot edit files, push directly, skip Git hooks or chain other commands onto the allowed ones, and it cannot push before acceptance.
 
 ## Regression checks
 
