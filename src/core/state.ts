@@ -6,7 +6,7 @@ export type Role = 'planter' | 'lumberjack' | 'carrier' | 'miner' | 'prospector'
 export type ResourceId = 'wood' | 'stone' | 'ore' | 'crystal' | 'planks' | 'bricks' | 'parts';
 export type UpgradeId = 'planter' | 'lumberjack' | 'carrier' | 'plantSpeed' | 'chopSpeed' | 'woodValue' | 'tapPower' | 'maxTrees';
 export type PerkId = 'offlineCap' | 'startWorkers' | 'unlockEarly' | 'autoBuy';
-export type BlessingId = 'woodValue' | 'planters' | 'lumberjacks' | 'carrierSpeed' | 'carriers' | 'woodValue2';
+export type BlessingId = string;
 
 export type Vec3 = { x: number; y: number; z: number };
 
