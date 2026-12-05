@@ -1,6 +1,7 @@
 ﻿import Decimal from 'break_infinity.js';
-import { initialState, SAVE_VERSION, MIN_SUPPORTED_SAVE_VERSION, type UpgradeId, type BlessingId } from './state';
+import { initialState, SAVE_VERSION, MIN_SUPPORTED_SAVE_VERSION, type UpgradeId } from './state';
 import { toMoney } from './money';
+import { getBlessing } from './config/blessings';
 import { levelOf, logsPerTree } from './config/levels';
 import type { GameState } from './state';
 import { captureProgression, PROGRESSION_SCHEMA_VERSION, type ProgressionSnapshot } from './progression';
@@ -84,8 +85,6 @@ const WORKER_ROLES = new Set(['planter', 'lumberjack', 'carrier']);
 
 const UPGRADE_KEYS: UpgradeId[] = ['planter', 'lumberjack', 'carrier', 'plantSpeed', 'chopSpeed', 'woodValue', 'tapPower', 'maxTrees'];
 
-const BLESSING_KEYS: BlessingId[] = ['woodValue', 'planters', 'lumberjacks', 'carrierSpeed', 'carriers', 'woodValue2'];
-
 function normalizeUpgrades(merged: GameState): void {
   if (!merged.upgrades || typeof merged.upgrades !== 'object') {
     merged.upgrades = { planter: 0, lumberjack: 0, carrier: 0, plantSpeed: 0, chopSpeed: 0, woodValue: 0, tapPower: 0, maxTrees: 0 };
@@ -100,7 +99,14 @@ function normalizeBlessings(merged: GameState): void {
   if (!Array.isArray(merged.blessings)) {
     merged.blessings = [];
   }
-  merged.blessings = merged.blessings.filter((id) => BLESSING_KEYS.includes(id as BlessingId));
+  const seen = new Set<string>();
+  merged.blessings = merged.blessings.filter((id): id is string => {
+    if (typeof id !== 'string') return false;
+    if (!getBlessing(id)) return false;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 function normalizePlots(merged: GameState): void {

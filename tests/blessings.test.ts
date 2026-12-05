@@ -222,4 +222,32 @@ describe('blessings', () => {
     expect(s.upgrades.planter).toBe(1);
     expect(costOf('planter', s.upgrades.planter)).toEqual(costOf('planter', 1));
   });
+
+  it('cycle 2 and cycle 3 blessings survive serialize/restore with woodSpent', () => {
+    const s = freshState();
+    s.wood = new Decimal(100000);
+    const multBefore = blessingWoodValueMultiplier(s);
+    expect(buyBlessing(s, 'woodValue_c2')).toBe(true);
+    expect(buyBlessing(s, 'planters_c3')).toBe(true);
+
+    const woodSpentBefore = s.woodSpent.toNumber();
+    const json = serialize(s);
+    const loaded = deserialize(json)!;
+
+    expect(loaded.blessings).toContain('woodValue_c2');
+    expect(loaded.blessings).toContain('planters_c3');
+    expect(loaded.woodSpent.toNumber()).toBe(woodSpentBefore);
+    expect(blessingWoodValueMultiplier(loaded)).toBe(multBefore * 2);
+  });
+
+  it('unknown blessing id in a save is dropped', () => {
+    const s = freshState();
+    s.wood = new Decimal(100000);
+    s.blessings.push('woodValue', 'not-a-real-blessing', 'woodValue', 'planters_c9');
+
+    const json = serialize(s);
+    const loaded = deserialize(json)!;
+
+    expect(loaded.blessings).toEqual(['woodValue']);
+  });
 });
