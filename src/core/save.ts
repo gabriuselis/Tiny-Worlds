@@ -126,6 +126,16 @@ function normalizePlots(merged: GameState): void {
   }
 }
 
+function normalizeMergeUnlocks(merged: GameState): void {
+  const raw = (merged as any).mergeUnlocks;
+  const out: Record<string, boolean> = {};
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw)) {
+      if (v === true && typeof k === 'string' && k.includes(':')) out[k] = true;
+    }
+  }
+  merged.mergeUnlocks = out;
+}
 function normalizeWorkers(merged: GameState): void {
   for (const planet of Object.values(merged.planets)) {
     if (!Array.isArray(planet.workers)) { planet.workers = []; continue; }
@@ -158,6 +168,7 @@ export function deserialize(json: string): GameState | null {
     // Deep-merge loaded data over defaults so missing arrays/fields get defaults
     const defaults = initialState();
     const merged = deepMerge(defaults, raw) as GameState;
+    (merged as any).mergeUnlocks = (raw as any)?.mergeUnlocks;
     normalizeMoney(merged, defaults);
     merged.lastSaved = Number.isFinite(merged.lastSaved) ? merged.lastSaved : defaults.lastSaved;
     merged.simSeconds = Number.isFinite(merged.simSeconds) ? merged.simSeconds : 0;
@@ -166,6 +177,7 @@ export function deserialize(json: string): GameState | null {
       : [];
     normalizePlots(merged);
     normalizeWorkers(merged);
+    normalizeMergeUnlocks(merged);
     normalizeUpgrades(merged);
     normalizeBlessings(merged);
     if (!Number.isFinite(merged.woodSpent?.toNumber?.())) {

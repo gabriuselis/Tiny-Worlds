@@ -1,4 +1,4 @@
-import { BASE_LEVEL, MERGED_LEVEL, MERGE_COUNT, levelOf } from './config/levels';
+import { BASE_LEVEL, MAX_LEVEL, MERGE_COUNT, UNLOCK_COUNT, levelOf } from './config/levels';
 import { hireWorker } from './workers';
 import { sellDeliveredLogs } from './wood';
 import type { GameState, Role, Vec3, Worker } from './state';
@@ -8,45 +8,54 @@ export function countWorkers(state: GameState, role: Role, level: number): numbe
   return state.planets.verdant.workers.filter((w) => w.role === role && levelOf(w) === level).length;
 }
 
-export function isMergeUnlocked(state: GameState, role: Role): boolean {
-  return role === 'planter' || countWorkers(state, 'planter', MERGED_LEVEL) > 0;
+function unlockKey(role: Role, level: number): string {
+  return `${role}:${level}`;
 }
 
-export function canMerge(state: GameState, role: Role): boolean {
-  return isMergeUnlocked(state, role) && countWorkers(state, role, BASE_LEVEL) >= MERGE_COUNT;
+export function isMergeUnlocked(state: GameState, role: Role, level: number = BASE_LEVEL): boolean {
+  if (!state.mergeUnlocks) state.mergeUnlocks = {};
+  if (state.mergeUnlocks[unlockKey(role, level)]) return true;
+  if (countWorkers(state, role, level) >= UNLOCK_COUNT) {
+    state.mergeUnlocks[unlockKey(role, level)] = true;
+    return true;
+  }
+  return false;
 }
 
-function isResting(w: Worker): boolean {
-  return w.state === 'idle' || w.state === 'waiting';
+export function canMerge(state: GameState, role: Role, level: number = BASE_LEVEL): boolean {
+  if (level >= MAX_LEVEL) return false;
+  return isMergeUnlocked(state, role, level) && countWorkers(state, role, level) >= MERGE_COUNT;
 }
 
-/** Replace MERGE_COUNT level 1 workers of one role with a single level 2 worker. */
-export function mergeWorkers(
-  state: GameState,
-  role: Role,
-  opts: { spawnDir?: Vec3; ids?: IdGenerator } = {},
-): Worker | undefined {
-  if (!canMerge(state, role)) return undefined;
+export function doMerge(state: GameState, role: Role, level: number, opts: { spawnDir?: Vec3; ids?: IdGenerator } = {}): Worker | undefined {
+  if (!canMerge(state, role, level)) return undefined;
   const planet = state.planets.verdant;
   const consumed = new Set(planet.workers
-    .filter((w) => w.role === role && levelOf(w) === BASE_LEVEL)
-    .sort((a, b) => Number(isResting(b)) - Number(isResting(a)))
+    .filter((w) => w.role === role && levelOf(w) === level)
+    .sort((a, b) => Number(b.state === 'idle' || b.state === 'waiting') - Number(a.state === 'idle' || a.state === 'waiting'))
     .slice(0, MERGE_COUNT));
 
-  // Created before removal so its id can never repeat a consumed worker's id.
   const merged = hireWorker(state, role, { ...opts, free: true });
   if (!merged) return undefined;
-  merged.level = MERGED_LEVEL;
+  merged.level = level + 1;
 
   const consumedIds = new Set<number>();
   for (const w of consumed) {
     consumedIds.add(w.id);
-    sellDeliveredLogs(state, w.carryingLogs ?? 0, BASE_LEVEL);
+    sellDeliveredLogs(state, w.carryingLogs ?? 0, level);
   }
   for (const plot of planet.plots) {
     if (plot.reservedBy !== undefined && consumedIds.has(plot.reservedBy)) plot.reservedBy = undefined;
   }
-  // Spliced in place so holders of the array keep seeing the live roster.
   planet.workers.splice(0, planet.workers.length, ...planet.workers.filter((w) => !consumed.has(w)));
   return merged;
+}
+
+export function mergeWorkers(state: GameState, role: Role, levelOrOpts?: number | { spawnDir?: Vec3; ids?: IdGenerator }, opts: { spawnDir?: Vec3; ids?: IdGenerator } = {}): Worker | undefined {
+  let level = BASE_LEVEL;
+  let o = opts;
+  if (typeof levelOrOpts === 'number') level = levelOrOpts;
+  else if (levelOrOpts) { o = levelOrOpts; }
+  // find lowest unlocked mergeable level if not specified? default level 0
+  return doMerge(state, role, level, o);
 }

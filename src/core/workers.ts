@@ -63,5 +63,11 @@ export function hireWorker(
     stateTimer: WORKER_IDLE_SECONDS,
   };
   planet.workers.push(worker);
+  const key = `${role}:${worker.level}`;
+  if (!state.ownedWorkerCounts) state.ownedWorkerCounts = {};
+  state.ownedWorkerCounts[key] = (state.ownedWorkerCounts[key] ?? 0) + 1;
+  // unlock check
+  if (!state.mergeUnlocks) state.mergeUnlocks = {};
+  if ((state.ownedWorkerCounts[key] ?? 0) >= 45) state.mergeUnlocks[key] = true;
   return worker;
 }

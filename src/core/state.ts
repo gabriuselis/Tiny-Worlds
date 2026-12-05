@@ -121,6 +121,10 @@ export interface GameState {
   upgrades: Record<UpgradeId, number>;
   /** Owned blessing IDs (each can be bought once). */
   blessings: BlessingId[];
+  /** Cumulative owned worker counts per role:level, used for merge unlock. */
+  ownedWorkerCounts?: Record<string, number>;
+  /** Merge unlocks per role:level, persists forever once unlocked. */
+  mergeUnlocks: Record<string, boolean>;
   prestige: PrestigeState;
   quests: QuestState[];
   stats: { treesPlanted: number; woodSold: Decimal; lifetimeCredits: Decimal };
@@ -159,6 +163,8 @@ export function initialState(nowMs = 0): GameState {
     },
     upgrades: { planter: 0, lumberjack: 0, carrier: 0, plantSpeed: 0, chopSpeed: 0, woodValue: 0, tapPower: 0, maxTrees: 0 },
     blessings: [],
+    ownedWorkerCounts: {},
+    mergeUnlocks: {},
     prestige: { count: 0, starDust: zero, perks: { offlineCap: 0, startWorkers: 0, unlockEarly: 0, autoBuy: 0 } },
     quests: [],
     stats: { treesPlanted: 0, woodSold: zero, lifetimeCredits: zero },

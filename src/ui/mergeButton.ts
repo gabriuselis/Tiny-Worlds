@@ -1,10 +1,20 @@
-import { BASE_LEVEL, MERGE_COUNT } from '../core/config/levels';
+import { MAX_LEVEL, MERGE_COUNT, UNLOCK_COUNT } from '../core/config/levels';
 import { canMerge, countWorkers, isMergeUnlocked } from '../core/merge';
 import type { GameState, Role } from '../core/state';
 
 export interface MergeButton {
   element: HTMLButtonElement;
   update: (state: GameState) => void;
+}
+
+function lowestLevel(state: GameState, role: Role): number {
+  for (let l = 0; l <= MAX_LEVEL; l++) {
+    if (isMergeUnlocked(state, role, l) && countWorkers(state, role, l) < MERGE_COUNT) return l;
+    if (!isMergeUnlocked(state, role, l)) return l;
+    if (countWorkers(state, role, l) >= MERGE_COUNT && l < MAX_LEVEL) continue;
+    return l;
+  }
+  return 0;
 }
 
 export function createMergeButton(role: Role, onClick: () => void): MergeButton {
@@ -25,13 +35,20 @@ export function createMergeButton(role: Role, onClick: () => void): MergeButton 
   return {
     element,
     update(state) {
-      const count = countWorkers(state, role, BASE_LEVEL);
-      const locked = !isMergeUnlocked(state, role);
-      const key = `${count}:${locked}`;
+      const level = lowestLevel(state, role);
+      const locked = !isMergeUnlocked(state, role, level);
+      const count = countWorkers(state, role, level);
+      const key = `${level}:${count}:${locked}`;
       if (key === last) return;
       last = key;
-      const enabled = canMerge(state, role);
-      label.textContent = `MERGE ${count}/${MERGE_COUNT}`;
+      const enabled = canMerge(state, role, level);
+      if (locked) {
+        label.textContent = `Need ${UNLOCK_COUNT} to unlock`;
+        note.textContent = `${count}/${UNLOCK_COUNT}`;
+      } else {
+        label.textContent = `MERGE ${count}/${MERGE_COUNT}`;
+        note.hidden = true;
+      }
       note.hidden = !locked;
       element.disabled = !enabled;
       element.classList.toggle('disabled', !enabled);

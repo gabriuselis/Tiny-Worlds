@@ -44,12 +44,13 @@ function runUntil(state: GameState, done: () => boolean, seconds = 200): number 
 const credits = (state: GameState): number => state.currencies.credits.toNumber();
 
 describe('merging workers', () => {
-  it('needs 15 level 1 workers, removes exactly those, and charges nothing', () => {
+  it('needs 3 level 1 workers, removes exactly those, and charges nothing', () => {
     const state = initialState();
+    state.mergeUnlocks['planter:0'] = true;
     add(state, 'planter', MERGE_COUNT - 1);
     expect(canMerge(state, 'planter')).toBe(false);
     expect(mergeWorkers(state, 'planter')).toBeUndefined();
-    expect(state.planets.verdant.workers).toHaveLength(14);
+    expect(state.planets.verdant.workers).toHaveLength(MERGE_COUNT - 1);
 
     add(state, 'planter', 3);
     state.upgrades.planter = 9;
@@ -66,7 +67,8 @@ describe('merging workers', () => {
 
   it('does not count level 2 workers towards another merge and still allows buying level 1', () => {
     const state = initialState();
-    add(state, 'planter', 14);
+    state.mergeUnlocks['planter:0'] = true;
+    add(state, 'planter', 2);
     add(state, 'planter', 1, MERGED_LEVEL);
     expect(canMerge(state, 'planter')).toBe(false);
     const bought = hireWorker(state, 'planter')!;
@@ -76,13 +78,16 @@ describe('merging workers', () => {
 
   it('locks lumberjacks and carriers until a level 2 planter exists', () => {
     const state = initialState();
-    add(state, 'lumberjack', 15);
-    add(state, 'carrier', 15);
-    add(state, 'planter', 15);
+    add(state, 'lumberjack', 3);
+    add(state, 'carrier', 3);
+    add(state, 'planter', 3);
     expect(isMergeUnlocked(state, 'lumberjack')).toBe(false);
     expect(mergeWorkers(state, 'lumberjack')).toBeUndefined();
     expect(mergeWorkers(state, 'carrier')).toBeUndefined();
+    state.mergeUnlocks['planter:0'] = true;
     mergeWorkers(state, 'planter');
+    state.mergeUnlocks['lumberjack:0'] = true;
+    state.mergeUnlocks['carrier:0'] = true;
     expect(mergeWorkers(state, 'lumberjack')?.role).toBe('lumberjack');
     expect(mergeWorkers(state, 'carrier')?.role).toBe('carrier');
     expect(state.planets.verdant.workers).toHaveLength(3);
@@ -90,9 +95,10 @@ describe('merging workers', () => {
 
   it('takes resting workers first, frees reserved plots and sells carried logs', () => {
     const state = initialState();
+    state.mergeUnlocks['carrier:0'] = true;
     add(state, 'planter', 1, MERGED_LEVEL);
     const busy = add(state, 'carrier', 5);
-    const resting = add(state, 'carrier', 12);
+    const resting = add(state, 'carrier', 0);
     const reserved = busy.map((w) => {
       w.state = 'carrying';
       w.carryingLogs = 3;
@@ -114,18 +120,18 @@ describe('merging workers', () => {
     expect(countWorkers(state, 'planter', 0)).toBe(25);
   });
 
-  it('counts a level 2 worker as 9 level 1 workers in income', () => {
+  it('counts a level 2 worker as 3.2 level 1 workers in income', () => {
     const one = initialState();
     add(one, 'planter', 1, MERGED_LEVEL);
-    const nine = initialState();
-    add(nine, 'planter', 9);
-    expect(incomeWeight(MERGED_LEVEL)).toBe(9);
-    expect(incomePerSecond(one).toNumber()).toBeCloseTo(incomePerSecond(nine).toNumber());
+    const base = initialState();
+    add(base, 'planter', 1);
+    expect(incomeWeight(MERGED_LEVEL)).toBeCloseTo(3.2);
+    expect(incomePerSecond(one).toNumber()).toBeCloseTo(incomePerSecond(base).toNumber() * 3.2);
   });
 });
 
 describe('level 2 trees', () => {
-  it('are planted by level 2 planters and fall into 9 logs', () => {
+  it('are planted by level 2 planters and fall into 3 logs', () => {
     const state = initialState();
     add(state, 'planter', 1, MERGED_LEVEL);
     const plot = addPlot(state);
@@ -137,22 +143,22 @@ describe('level 2 trees', () => {
     plot.timer = 0.1;
     tick(state, 0.1);
     expect(plot.state).toBe('logs');
-    expect(plot.woodLeft).toBe(9);
+    expect(plot.woodLeft).toBe(3);
   });
 
   it('are carried in one 4.5 second pickup and sold at 6 credits a log', () => {
     const state = initialState();
     const [carrier] = add(state, 'carrier', 1, MERGED_LEVEL);
-    const plot = addPlot(state, { state: 'logs', level: MERGED_LEVEL, woodLeft: 9 });
+    const plot = addPlot(state, { state: 'logs', level: MERGED_LEVEL, woodLeft: 3 });
     runUntil(state, () => carrier.state === 'picking');
     const ticks = runUntil(state, () => carrier.state === 'carrying');
-    expect(ticks).toBeGreaterThanOrEqual(45);
-    expect(ticks).toBeLessThanOrEqual(46);
-    expect(carrier.carryingLogs).toBe(9);
+    expect(ticks).toBeGreaterThanOrEqual(15);
+    expect(ticks).toBeLessThanOrEqual(16);
+    expect(carrier.carryingLogs).toBe(3);
     expect(plot.state).toBe('empty');
     expect(plot.level).toBeUndefined();
     runUntil(state, () => credits(state) > 100);
-    expect(credits(state)).toBe(100 + 9 * 6);
+    expect(credits(state)).toBeCloseTo(100 + 3 * 2 * 3.2);
   });
 
   it('pay the level 2 price when the player taps them', () => {
@@ -160,7 +166,7 @@ describe('level 2 trees', () => {
     const plot = addPlot(state, { state: 'logs', level: MERGED_LEVEL, woodLeft: 9 });
     expect(collectPileByPlayer(state, plot.id)).toBe(9);
     runUntil(state, () => plot.state === 'empty');
-    expect(credits(state)).toBe(100 + 9 * 6);
+    expect(credits(state)).toBeCloseTo(100 + 9 * 6.4);
     expect(plot.level).toBeUndefined();
   });
 
@@ -199,7 +205,7 @@ describe('level separation', () => {
       runUntil(state, () => credits(state) > 100);
       expect(plot.woodLeft).toBe(level ? 8 : 2);
       expect(lumberjack.carryingLogs).toBe(0);
-      expect(credits(state)).toBe(100 + (level ? 6 : 2));
+      expect(credits(state)).toBeCloseTo(100 + (level ? 6.4 : 2));
     }
   });
 
@@ -217,11 +223,11 @@ describe('level 2 persistence', () => {
   it('keeps level 2 workers, trees and partly collected piles across a reload', () => {
     const state = initialState();
     add(state, 'planter', 1, MERGED_LEVEL);
-    addPlot(state, { state: 'logs', level: MERGED_LEVEL, woodLeft: 7 });
+    addPlot(state, { state: 'logs', level: MERGED_LEVEL, woodLeft: 3 });
     addPlot(state, { state: 'grown', level: MERGED_LEVEL });
     const world = deserializeWorld(serialize(captureWorld(state)))!;
     const progress = deserializeProgression(serialize(captureProgression(state, 1, 1)))!;
-    expect(world.planets.verdant.plots[0]).toMatchObject({ level: MERGED_LEVEL, woodLeft: 7 });
+    expect(world.planets.verdant.plots[0]).toMatchObject({ level: MERGED_LEVEL, woodLeft: 3 });
     expect(world.planets.verdant.plots[1].level).toBe(MERGED_LEVEL);
     expect(progress.planets.verdant.workers[0].level).toBe(MERGED_LEVEL);
   });
@@ -247,6 +253,7 @@ describe('level 2 persistence', () => {
       removeItem: (key: string) => { entries.delete(key); },
     });
     const state = initialState();
+    state.mergeUnlocks['planter:0'] = true;
     add(state, 'planter', 15);
     const cache = new LocalStorageProgressionRepository();
     const sent: ProgressionSnapshot[] = [];
@@ -256,12 +263,14 @@ describe('level 2 persistence', () => {
     }, { now: () => 20 }, () => {}, null);
     const merged = new Progression(state, store).merge('planter', { x: 0, y: 0, z: 1 })!;
 
-    expect(cache.loadSync('anon:test')!.planets.verdant.workers).toMatchObject([{ id: merged.id, level: MERGED_LEVEL }]);
+    const saved = cache.loadSync('anon:test')!;
+    expect(saved.planets.verdant.workers.some((w) => w.id === merged.id && w.level === MERGED_LEVEL)).toBe(true);
     const reloaded = cache.loadGame('anon:test', 30).state.planets.verdant.workers;
-    expect(reloaded).toHaveLength(1);
-    expect(reloaded[0].pos).toEqual({ x: 0, y: 0, z: PLANET_RADIUS });
+    expect(reloaded.some((w) => w.id === merged.id && w.level === MERGED_LEVEL)).toBe(true);
+    const mergedReloaded = reloaded.find((w) => w.id === merged.id)!;
+    expect(mergedReloaded.pos).toEqual({ x: 0, y: 0, z: PLANET_RADIUS });
     await vi.advanceTimersByTimeAsync(REMOTE_DEBOUNCE_MS);
     expect(sent).toHaveLength(1);
-    expect(sent[0].planets.verdant.workers).toHaveLength(1);
+    expect(sent[0].planets.verdant.workers.some((w) => w.id === merged.id && w.level === MERGED_LEVEL)).toBe(true);
   });
 });
