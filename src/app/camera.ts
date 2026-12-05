@@ -15,7 +15,7 @@ export function initCameraDistances(): void {
     const fitDist = (planetRadius * 2) / (2 * Math.tan(fov / 2) * screenPadding);
     ctx.minDist = planetRadius + WORLD_CONFIG.zoomMinAboveSurface;
     const maxDist = fitDist * WORLD_CONFIG.zoomMaxMultiplier;
-    ctx.defaultDist = maxDist;
+    ctx.defaultDist = maxDist + 4.0;
     ctx.maxDist = maxDist * WORLD_CONFIG.zoomMaxMultiplier;
   } catch (err) { showError('camera distance config failed', err); }
 }

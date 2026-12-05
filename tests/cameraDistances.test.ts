@@ -13,7 +13,7 @@ describe('camera distances', () => {
   it('start = old max, new max = 1.8 x old max, min unchanged', () => {
     initCameraDistances();
     expect(ctx.minDist).toBe(planetRadius + WORLD_CONFIG.zoomMinAboveSurface);
-    expect(ctx.defaultDist).toBe(oldMax);
+    expect(ctx.defaultDist).toBe(oldMax + 4.0);
     expect(ctx.maxDist).toBe(oldMax * WORLD_CONFIG.zoomMaxMultiplier);
   });
 });
