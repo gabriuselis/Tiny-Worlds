@@ -706,10 +706,6 @@ body {
   cursor: not-allowed;
 }
 
-.upgrade-card .upgrade-btn.disabled .coin {
-  display: none;
-}
-
 .upgrade-card .upgrade-btn.merge-btn {
   margin-top: 0;
   flex-direction: column;
