@@ -1,7 +1,6 @@
 import { buyUpgrade } from '../core/game';
 import { hireWorker } from '../core/workers';
-import { mergeWorkers } from '../core/merge';
-import { canMerge } from '../core/merge';
+import { mergeTargetLevel, mergeWorkers } from '../core/merge';
 import { tick } from '../core/sim';
 import { resetGame, seedEmptyPlots, type PlotSeed } from '../core/game';
 import type { GameState, Role, UpgradeId, Vec3, Worker } from '../core/state';
@@ -31,13 +30,10 @@ export class Progression {
     return this.change(() => hireWorker(this.state, role, { free, spawnDir, ids: this.ids }), true);
   }
 
-  merge(role: Role, spawnDir?: Vec3): Worker | undefined {
+  merge(role: Role, spawnDir?: Vec3, level?: number): Worker | undefined {
     const state = this.state;
-    let level = 0;
-    for (let l = 0; l < 4; l++) {
-      if (canMerge(state, role, l)) { level = l; break; }
-    }
-    return this.change(() => mergeWorkers(state, role, level, { spawnDir, ids: this.ids }), true);
+    const target = level ?? mergeTargetLevel(state, role);
+    return this.change(() => mergeWorkers(state, role, target, { spawnDir, ids: this.ids }), true);
   }
 
   upgrade(id: UpgradeId): boolean {

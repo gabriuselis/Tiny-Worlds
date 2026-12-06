@@ -19,8 +19,9 @@ Buying:
 
 Merging:
 
-- A `MERGE n/15` button on each hire card replaces 15 level 1 workers of that role with one level 2 worker. It is free and does not change the price counter. There is no level 3.
-- Merging Lumberjacks or Carriers is locked until the player has a level 2 Planter, and the button says so.
+- Workers have 5 levels. Merging replaces 3 workers of one level with 1 worker of the next level. It is free and does not change the price counter. Level 5 cannot be merged.
+- Merging a level is locked until the player owns 45 workers of that role at that level. Once reached, the unlock is kept even if the count later drops.
+- Each hire card has a merge button that opens a panel with one row per level: owned count, value multiplier (x1, x3.2, x10.2, x32.8, x104.9) and a `MERGE 3` button. A locked row shows its progress toward 45. The card button shows the lowest mergeable level, or the first locked level's progress when nothing is mergeable. It is always clickable, so the panel can be opened to see progress.
 - A merge takes idle and waiting workers first. Logs carried by a merged worker are sold.
 
 Levels:

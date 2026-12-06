@@ -718,6 +718,72 @@ body {
   font-weight: 600;
 }
 
+.upgrade-card .upgrade-btn.merge-btn.locked {
+  opacity: 0.6;
+  border-color: #444;
+  color: #888;
+}
+
+/* ---------- Merge panel ---------- */
+.merge-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 52px 92px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--outline-dim);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.merge-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000;
+}
+
+.merge-owned {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.merge-value {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: right;
+}
+
+.merge-action {
+  height: 34px;
+  border-radius: 8px;
+  border: 2.5px solid var(--outline);
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.merge-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.merge-action:disabled {
+  opacity: 0.45;
+  border-color: #444;
+  color: #888;
+  cursor: not-allowed;
+}
+
 .coin {
   font-size: 11px;
 }

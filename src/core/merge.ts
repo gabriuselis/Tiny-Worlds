@@ -27,6 +27,17 @@ export function canMerge(state: GameState, role: Role, level: number = BASE_LEVE
   return isMergeUnlocked(state, role, level) && countWorkers(state, role, level) >= MERGE_COUNT;
 }
 
+/** The level a role's merge button reports on: the lowest mergeable level, else the first level still locked. */
+export function mergeTargetLevel(state: GameState, role: Role): number {
+  for (let level = BASE_LEVEL; level < MAX_LEVEL; level++) {
+    if (canMerge(state, role, level)) return level;
+  }
+  for (let level = BASE_LEVEL; level < MAX_LEVEL; level++) {
+    if (!isMergeUnlocked(state, role, level)) return level;
+  }
+  return BASE_LEVEL;
+}
+
 export function doMerge(state: GameState, role: Role, level: number, opts: { spawnDir?: Vec3; ids?: IdGenerator } = {}): Worker | undefined {
   if (!canMerge(state, role, level)) return undefined;
   const planet = state.planets.verdant;

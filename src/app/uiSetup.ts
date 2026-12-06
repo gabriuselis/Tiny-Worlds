@@ -3,6 +3,7 @@ import { upgradeCost } from '../core/config/upgrades';
 import { gte, format } from '../core/money';
 import type { UpgradeId } from '../core/state';
 import { UI, showToast } from '../ui/ui';
+import { openMergePanel } from '../ui/mergePanel';
 import { ctx } from './context';
 import { showError } from './errors';
 import { addWorker, mergeRole } from './workerVisuals';
@@ -16,7 +17,7 @@ export function initUi(): void {
     ui.setHireHandler('planter', () => addWorker('planter'));
     ui.setHireHandler('lumberjack', () => addWorker('lumberjack'));
     ui.setHireHandler('carrier', () => addWorker('carrier'));
-    ui.setMergeHandler(mergeRole);
+    ui.setMergeHandler((role) => openMergePanel(ctx.state, role, (level) => mergeRole(role, level)));
 
     ui.setUpgradeHandler((id: UpgradeId) => {
       try {

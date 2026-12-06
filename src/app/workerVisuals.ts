@@ -80,13 +80,18 @@ export function addWorker(role: Role, free = false) {
   } catch (err) { showError(`addWorker: ${err instanceof Error ? err.message : err}`); }
 }
 
-export function mergeRole(role: Role) {
+export function mergeRole(role: Role, level?: number): boolean {
   try {
-    if (!ctx.progression.merge(role, pickSpawnDir())) return;
+    const merged = ctx.progression.merge(role, pickSpawnDir(), level);
+    if (!merged) return false;
     syncWorkers();
-    showToast(`Level 2 ${role} created`);
+    showToast(`Level ${(merged.level ?? 0) + 1} ${role} created`);
     ctx.uiNeedsUpdate = true;
-  } catch (err) { showError(`mergeRole: ${err instanceof Error ? err.message : err}`); }
+    return true;
+  } catch (err) {
+    showError(`mergeRole: ${err instanceof Error ? err.message : err}`);
+    return false;
+  }
 }
 
 // ===== Worker visuals: sync one model per worker from the shared state =====

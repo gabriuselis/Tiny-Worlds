@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, type GameState, type Role } from '../src/core/state';
-import { canMerge, isMergeUnlocked } from '../src/core/merge';
+import { canMerge, isMergeUnlocked, mergeTargetLevel } from '../src/core/merge';
 import { hireWorker } from '../src/core/workers';
 import { tick } from '../src/core/sim';
 import { deserialize, serialize } from '../src/core/save';
@@ -37,5 +37,30 @@ describe('merge unlocks with old-save state', () => {
     expect(canMerge(reloaded, 'planter')).toBe(true);
     expect(isMergeUnlocked(reloaded, 'lumberjack')).toBe(false);
     expect(isMergeUnlocked(reloaded, 'carrier')).toBe(false);
+  });
+});
+
+describe('mergeTargetLevel', () => {
+  it('targets level 1 (index 0) when it is mergeable, even with 45+ workers', () => {
+    const state = initialState();
+    add(state, 'planter', 47);
+    add(state, 'lumberjack', 58);
+    expect(mergeTargetLevel(state, 'planter')).toBe(0);
+    expect(mergeTargetLevel(state, 'lumberjack')).toBe(0);
+    expect(canMerge(state, 'lumberjack', mergeTargetLevel(state, 'lumberjack'))).toBe(true);
+  });
+
+  it('reports the first locked level when nothing is mergeable', () => {
+    const state = initialState();
+    add(state, 'carrier', 2);
+    expect(mergeTargetLevel(state, 'carrier')).toBe(0);
+    expect(canMerge(state, 'carrier', 0)).toBe(false);
+  });
+
+  it('moves up to a higher level that can be merged', () => {
+    const state = initialState();
+    add(state, 'planter', 1);
+    add(state, 'planter', 45, 1);
+    expect(mergeTargetLevel(state, 'planter')).toBe(1);
   });
 });

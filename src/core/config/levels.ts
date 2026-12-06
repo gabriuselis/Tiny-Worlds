@@ -24,6 +24,10 @@ export function logPrice(level: number): number {
   return 2 * Math.pow(VALUE_MULT, levelOf({ level }));
 }
 
+export function levelMultiplier(level: number): number {
+  return Math.pow(VALUE_MULT, levelOf({ level }));
+}
+
 export function incomeWeight(level: number): number {
   return Math.pow(VALUE_MULT, levelOf({ level }));
 }
